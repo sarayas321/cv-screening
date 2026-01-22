@@ -1,0 +1,1429 @@
+{
+  "name": "AI-Powered HR Resume Screening and Candidate Evaluation",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fcf1cb5d-0bef-4eaa-9ed7-e6ca10da94e1",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "32546af5-627e-43f0-9a4c-b321691ec38b",
+              "name": "hasAttachment",
+              "value": "={{ $json.hasAttachments }}",
+              "type": "boolean"
+            },
+            {
+              "id": "470a0dbc-347b-4999-8634-e2f020bae185",
+              "name": "subject",
+              "value": "={{ $json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "74a9a592-4d12-4d4e-ba4b-d8fa5582f83f",
+              "name": "email_body",
+              "value": "={{ $json.bodyPreview }}",
+              "type": "string"
+            },
+            {
+              "id": "b107dedd-58b1-4e1f-807d-87ee4321c5bf",
+              "name": "name",
+              "value": "={{ $json.sender.emailAddress.name }}",
+              "type": "string"
+            },
+            {
+              "id": "31de76e0-83aa-4d0e-8008-cb2d67fc2b9e",
+              "name": "email",
+              "value": "={{ $json.sender.emailAddress.address }}",
+              "type": "string"
+            },
+            {
+              "id": "8c4d85a3-7eb3-4b8a-a7e8-c94256f53e85",
+              "name": "Date/Time",
+              "value": "={{ $json.receivedDateTime }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dbf9f003-ba7c-41b5-b773-01b0481e0b0a",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2176,
+        1776
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "24314574-dcf6-4c29-b409-c21dc84f913b",
+              "leftValue": "={{ $json.hasAttachment }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "331826d6-5861-4027-9cac-b2599a63fd52",
+      "name": "Check for Attachments",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1952,
+        1776
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "17153e2f-b0e4-47dd-b1b9-b6737891f083",
+      "name": "No Attachments - Stop",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1728,
+        1680
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Classify this email as JOB APPLICATION or NOT JOB APPLICATION:\n\nEMAIL DETAILS:\nSubject: {{ $('Workflow Configuration').item.json.subject }}\nBody: {{ $('Workflow Configuration').item.json.email_body }}\nAttachments: {{ $('Download an attachment').item.json.name }}\nCV Content: {{ $json.text }}\nSender: {{ $('Workflow Configuration').item.json.email }}\nDate: {{ $('Workflow Configuration').item.json['Date/Time'] }}\n\nANALYSIS REQUIRED:\n1. Is this a legitimate job application?\n2. Does it contain required elements (CV, job intent)?\n3. Is it spam or misdirected email?\n\nRESPONSE FORMAT (JSON only):",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an HR email classifier. Analyze if an email is a valid job application. Consider: subject line, email body, attachments, sender info, and CV content. Only mark as job application if all criteria match.\n\nCRITERIA:\n1. MUST have CV/resume attachment (PDF/DOC)\n2. Email body mentions job application/position\n3. Subject contains job-related keywords\n4. CV contains skills/experience/education"
+        }
+      },
+      "id": "3661d9a7-932b-4890-a807-0fc06de1372b",
+      "name": "Classify Email as Job Application",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -1056,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a08184c7-eb4e-4648-84c9-19cc48024eed",
+              "leftValue": "={{ $json.output.is_job_application }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e14e209c-df4e-42a5-994d-a1385ecfa07b",
+      "name": "Is Job Application?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -704,
+        1872
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "81909223-7a8d-440d-a575-5d436bf681dc",
+      "name": "Not Job Application - Stop",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        2016
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Extract structured data from this CV:\n\nCV TEXT:{{ $('Extract from File').item.json.text }}m\nEMAIL SUBJECT: {{ $('Workflow Configuration').item.json.subject }},\nSENDER: {{ $('Workflow Configuration').item.json.email }},\nATTACHMENT: {{ $('Download an attachment').item.json.name }},\nDATE: {{ $('Workflow Configuration').item.json['Date/Time'] }}.\n\nEXTRACT:\n1. Candidate name, contact info\n2. All skills with proficiency levels\n3. Work experience (roles, companies, durations)\n4. Education (degrees, institutions, years)\n5. Certifications and achievements\n\nRESPONSE FORMAT (JSON only):",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a CV parsing specialist. Extract structured candidate data from CV text. Focus on: personal details, skills, experience, education, and qualifications. Format consistently."
+        }
+      },
+      "id": "c2b5e657-d621-4dff-a18c-0861ddb370f8",
+      "name": "Parse CV Data",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -480,
+        1616
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "readRows",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": "F181770FC55B1D6B!sd89a3d1055584a5bb361bd94b048c6c9"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{00000000-0001-0000-0000-000000000000}",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "options": {}
+      },
+      "id": "9784aa9b-14a0-4292-a45c-a6094d95daf0",
+      "name": "Get Job Description from Excel",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.2,
+      "position": [
+        96,
+        1728
+      ],
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "G7TouMkAmQEup0ma",
+          "name": "Microsoft Excel account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Please evaluate this candidate for the specified job role.\nCandidate Profile:\nName,Skills,Total Experience years,Education,Certifications:{{ JSON.stringify($json['CV DATA']) }}\nJob Requirements:\n{{ JSON.stringify($json['ALL JOBS DATA']) }}\n**Provide an evaluation with the following:**\n1. A definitive \"match\" status (true/false) based on minimum requirements.\n2. A match score (0-100%).\n3. Analysis of skill alignment.\n4. Identification of key gaps.\n5. Final recommendation.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an HR evaluation specialist. Your task is to objectively compare a candidate's profile against specific job requirements and provide a structured evaluation. Focus on factual matching of skills, experience, and qualifications. Be concise and professional."
+        }
+      },
+      "id": "3a251a2a-4143-4eaa-95e8-e0a7fa41a857",
+      "name": "HR Evaluation Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1344,
+        1632
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"match\": {\n      \"type\": \"boolean\",\n      \"description\": \"True if candidate meets minimum job requirements, false otherwise\"\n    },\n    \"match_score\": {\n      \"type\": \"number\",\n      \"description\": \"Percentage match score (0-100)\"\n    },\n    \"skill_alignment\": {\n      \"type\": \"string\",\n      \"description\": \"Analysis of how candidate skills match required skills\"\n    },\n    \"experience_match\": {\n      \"type\": \"string\", \n      \"description\": \"Evaluation of experience level vs requirement\"\n    },\n    \"key_gaps\": {\n      \"type\": \"array\",\n      \"items\": {\"type\": \"string\"},\n      \"description\": \"List of missing qualifications or skills\"\n    },\n    \"strengths\": {\n      \"type\": \"array\",\n      \"items\": {\"type\": \"string\"},\n      \"description\": \"Candidate's strong points for this role\"\n    },\n    \"recommendation\": {\n      \"type\": \"string\",\n      \"description\": \"Final recommendation: 'Strong Match', 'Moderate Match', 'Weak Match', or 'Not Recommended'\"\n    },\n    \"next_steps\": {\n      \"type\": \"string\",\n      \"description\": \"Suggested next actions for HR\"\n    }\n  },\n  \"required\": [\"match\", \"match_score\", \"recommendation\"]\n}"
+      },
+      "id": "7dd82623-03b3-480d-993d-e3dec831425b",
+      "name": "Evaluation Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1488,
+        1856
+      ]
+    },
+    {
+      "parameters": {
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        3264,
+        1536
+      ],
+      "id": "81052908-a35b-494a-a80e-03ad530083bd",
+      "name": "Send a message",
+      "webhookId": "a694c599-078a-4011-9dae-45b54f676d20",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "kFZA2gOd1un6Ur1x",
+          "name": "Microsoft Outlook account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "resource": "messageAttachment",
+        "operation": "getAll",
+        "messageId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        -1728,
+        1872
+      ],
+      "id": "44bc244c-3422-4a41-a4d7-ffc7e7790418",
+      "name": "Get many attachments",
+      "webhookId": "c3960a9f-8de6-4730-8562-d1f3e7ce4866",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "kFZA2gOd1un6Ur1x",
+          "name": "Microsoft Outlook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            },
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "output": "raw",
+        "filters": {},
+        "options": {}
+      },
+      "id": "471ce33d-1b93-488d-a4f3-5fe618adae5d",
+      "name": "Monitor HR Inbox",
+      "type": "n8n-nodes-base.microsoftOutlookTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2384,
+        1776
+      ],
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "kFZA2gOd1un6Ur1x",
+          "name": "Microsoft Outlook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "messageAttachment",
+        "operation": "download",
+        "messageId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Configuration').first().json.id }}",
+          "mode": "id"
+        },
+        "attachmentId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        }
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        -1504,
+        1872
+      ],
+      "id": "499d37a1-05ef-4397-a0e1-8d75c2e64f28",
+      "name": "Download an attachment",
+      "webhookId": "96c53dd1-888d-4885-9209-96aaaccda6dd",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "kFZA2gOd1un6Ur1x",
+          "name": "Microsoft Outlook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -1280,
+        1872
+      ],
+      "id": "5eb041ef-4fd2-48e5-a27a-6fff3edafcbe",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"is_job_application\": {\n      \"type\": \"boolean\",\n      \"description\": \"True if valid job application, false otherwise\"\n    },\n    \"confidence_score\": {\n      \"type\": \"number\",\n      \"description\": \"Confidence level 0-1\"\n    },\n    \"rejection_reason\": {\n      \"type\": \"string\",\n      \"description\": \"Reason if not job application (spam, no CV, wrong email, etc.)\"\n    },\n    \"job_title_mentioned\": {\n      \"type\": \"string\",\n      \"description\": \"Job position mentioned if any\"\n    }\n  },\n  \"required\": [\"is_job_application\", \"confidence_score\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -928,
+        2096
+      ],
+      "id": "77786543-aeef-49e1-91f6-8e23c10707d4",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "model": "deepseek-reasoner",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        -1056,
+        2096
+      ],
+      "id": "1aae3fc4-6ddd-47b1-9db3-fa42b671aff0",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "8h9CZuclAOdgjoTG",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "deepseek-reasoner",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        1840
+      ],
+      "id": "9816fa86-911d-49dd-a315-561eb2f6cdb0",
+      "name": "DeepSeek Chat Model1",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "8h9CZuclAOdgjoTG",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"candidate_name\": {\n      \"type\": \"string\",\n      \"description\": \"Full name of candidate\"\n    },\n    \"email\": {\n      \"type\": \"string\",\n      \"description\": \"Candidate email if found in CV\"\n    },\n    \"phone\": {\n      \"type\": \"string\",\n      \"description\": \"Phone number if available\"\n    },\n    \"skills\": {\n      \"type\": \"array\",\n      \"description\": \"List of technical/professional skills\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"experience_years\": {\n      \"type\": \"number\",\n      \"description\": \"Total years of experience\"\n    },\n    \"work_experience\": {\n      \"type\": \"array\",\n      \"description\": \"List of job positions\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"role\": {\"type\": \"string\"},\n          \"company\": {\"type\": \"string\"},\n          \"duration\": {\"type\": \"string\"}\n        }\n      }\n    },\n    \"education\": {\n      \"type\": \"array\",\n      \"description\": \"Educational qualifications\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"degree\": {\"type\": \"string\"},\n          \"institution\": {\"type\": \"string\"},\n          \"year\": {\"type\": \"string\"}\n        }\n      }\n    },\n    \"certifications\": {\n      \"type\": \"array\",\n      \"description\": \"Professional certifications\",\n      \"items\": {\"type\": \"string\"}\n    }\n  },\n  \"required\": [\"candidate_name\", \"skills\", \"experience_years\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -352,
+        1840
+      ],
+      "id": "0e39048f-6ee0-456f-bc1a-d1af57c9837a",
+      "name": "CV Data Output Parser1"
+    },
+    {
+      "parameters": {
+        "model": "deepseek-reasoner",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        1856
+      ],
+      "id": "b5f36f18-8f29-46aa-8c7a-20d54ece3505",
+      "name": "DeepSeek Chat Model2",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "8h9CZuclAOdgjoTG",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a20ed7e6-07eb-43e6-8619-fd762557a6d2",
+              "leftValue": "={{ $('HR Evaluation Agent').first().json.output.match }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1696,
+        1632
+      ],
+      "id": "1d74b309-913c-4c29-8fb0-04aa40e0059e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "append",
+        "workbook": {
+          "__rl": true,
+          "value": "=F181770FC55B1D6B%21sa5694ea5ed1e49f298ba5ef52c8903ec",
+          "mode": "id"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{00000000-0001-0000-0000-000000000000}",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "fieldsUi": {
+          "values": [
+            {
+              "column": "candidate_name",
+              "fieldValue": "={{ $('CANDIDATE + JOB DETAILS').first().json[\"CV DATA\"].candidate_name }}"
+            },
+            {
+              "column": "job_title",
+              "fieldValue": "={{ $('CANDIDATE + JOB DETAILS').first().json[\"ALL JOBS DATA\"].job_title }}"
+            },
+            {
+              "column": "match",
+              "fieldValue": "={{ $('HR Evaluation Agent').first().json.output.match }}"
+            },
+            {
+              "column": "match_score",
+              "fieldValue": "={{ $('HR Evaluation Agent').first().json.output.match_score }}"
+            },
+            {
+              "column": "skill_alignment",
+              "fieldValue": "={{ $('HR Evaluation Agent').first().json.output.skill_alignment }}"
+            },
+            {
+              "column": "experience_match",
+              "fieldValue": "={{ $('HR Evaluation Agent').first().json.output.experience_match }}"
+            },
+            {
+              "column": "key_gaps",
+              "fieldValue": "={{ $('HR Evaluation Agent').first().json.output.key_gaps.join() }}"
+            },
+            {
+              "column": "strengths",
+              "fieldValue": "={{ $('HR Evaluation Agent').first().json.output.strengths.join() }}"
+            },
+            {
+              "column": "recommendation",
+              "fieldValue": "={{ $('HR Evaluation Agent').first().json.output.recommendation }}"
+            },
+            {
+              "column": "next_steps",
+              "fieldValue": "={{ $('HR Evaluation Agent').first().json.output.next_steps }}"
+            },
+            {
+              "column": "evaluation_date",
+              "fieldValue": "={{$now.format('yyyy-MM-dd')}}"
+            },
+            {
+              "column": "Cand id",
+              "fieldValue": "={{ $json[\"Cand id\"]+1 }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "96962a8b-294c-44db-a2a6-584af3f302a5",
+      "name": "Store Evaluation Results1",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.2,
+      "position": [
+        2144,
+        1536
+      ],
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "G7TouMkAmQEup0ma",
+          "name": "Microsoft Excel account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const mergedString = items.map(item => JSON.stringify(item.json)).join(\" | \");\nreturn [{ json: { mergedString } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        1728
+      ],
+      "id": "f4007bd0-d89a-427b-bd6e-baf6b9766506",
+      "name": "candidate data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const mergedString = items.map(item => JSON.stringify(item.json)).join(\" | \");\nreturn [{ json: { mergedString } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        1728
+      ],
+      "id": "810c521c-b163-4011-a13d-9de3092d3dcc",
+      "name": "all Jobs Data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Candidate CV data (JSON):\n{{ $('candidate data').first().json.mergedString }}\n\nAvailable HR jobs data from Excel (JSON):\n{{ $json.mergedString }}\n\nYour task:\n\nCompare candidate skills, roles, department, work experience, and years of experience with each job.\n\nIdentify if the candidate matches any available job.\n\nIf at least one job matches, return:\n\nCandidate details (unchanged)\n\nThe single best-matching job with all its fields\n\nIf no job matches, return only:\n\n{ \"match\": false }\n\n\nRules:\n\nDo not guess or assume\n\nDo not modify candidate or job data\n\nDo not include unrelated jobs\n\nReturn clean, structured JSON only",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a helpful assistant and an expert HR CV–Job Matching AI.\nYour task is to analyze the candidate CV data and compare it with the available HR jobs from the Excel sheet.\nCarefully evaluate job titles, departments, required skills, experience years, and job descriptions.\nA match exists only if:\n\nJob role/title is clearly relevant\n\nSkills strongly overlap\n\nCandidate experience meets or exceeds job requirements\n\nGive higher priority to Insurance, Claims, Operations, Risk, Analyst roles.\nDecide the result strictly as match = true or match = false.\n\nIf match = true:\n\nReturn full candidate details\n\nReturn full details of the matched job\n\nIf no job matches:\n\nReturn only { \"match\": false }\n\nOutput must be valid JSON only, no explanation, no extra text"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        544,
+        1728
+      ],
+      "id": "28a0ac45-32da-440b-bc40-89e4f3285aee",
+      "name": "FIND MATCH JOB IN AVAILABLE JOBS"
+    },
+    {
+      "parameters": {
+        "model": "deepseek-reasoner",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        560,
+        1952
+      ],
+      "id": "ca4098e3-891c-4959-baca-1b9b91bc6b75",
+      "name": "DeepSeek Chat Model3",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "8h9CZuclAOdgjoTG",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"cv_data\": {\n    \"match\": true,\n    \"candidate\": {\n      \"candidate_name\": \"string\",\n      \"email\": \"string\",\n      \"phone\": \"string\",\n      \"skills\": [\"string\"],\n      \"experience_years\": 0,\n      \"work_experience\": [\n        {\n          \"role\": \"string\",\n          \"company\": \"string\",\n          \"duration\": \"string\"\n        }\n      ],\n      \"education\": [\n        {\n          \"degree\": \"string\",\n          \"institution\": \"string\",\n          \"year\": \"string\"\n        }\n      ],\n      \"certifications\": [\"string\"]\n    }\n  },\n  \"matched_job\": {\n    \"job_id\": \"string\",\n    \"job_title\": \"string\",\n    \"department\": \"string\",\n    \"required_skills\": \"string\",\n    \"required_experience\": \"string\",\n    \"job_description\": \"string\",\n    \"location\": \"string\",\n    \"salary_range\": \"string\",\n    \"status\": \"string\",\n    \"hr_contact\": \"string\",\n    \"posted_date\": \"number|string\"\n  }\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        1952
+      ],
+      "id": "7b870c60-a431-4a2e-8e54-43aff7e76fb3",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d2f83ea2-bb6b-4dd4-934a-b430b1c799d5",
+              "leftValue": "={{ $json.output.match }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        1728
+      ],
+      "id": "93d08114-6dba-4e71-865e-072b375b263f",
+      "name": "If1"
+    },
+    {
+      "parameters": {},
+      "id": "c55556b4-6c42-43ea-9fe3-8b61885bd4b6",
+      "name": "Not Match Application",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        1824
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9a0d7a23-169a-40d6-8cb5-b8324d44a886",
+              "name": "CV DATA",
+              "value": "={{ $json.output.candidate }}",
+              "type": "object"
+            },
+            {
+              "id": "063febc5-6733-49d2-b784-5dae37aa8036",
+              "name": "ALL JOBS DATA",
+              "value": "={{ $json.output.matched_job }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {
+          "ignoreConversionErrors": false
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        1632
+      ],
+      "id": "827aef30-f44b-4c20-9e6c-dc2e6ee55598",
+      "name": "CANDIDATE + JOB DETAILS"
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "append",
+        "workbook": {
+          "__rl": true,
+          "value": "=F181770FC55B1D6B%21sa5694ea5ed1e49f298ba5ef52c8903ec",
+          "mode": "id"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{00000000-0001-0000-0000-000000000000}",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "fieldsUi": {
+          "values": [
+            {
+              "column": "candidate_name",
+              "fieldValue": "={{ $('CANDIDATE + JOB DETAILS').item.json[\"CV DATA\"].candidate_name }}"
+            },
+            {
+              "column": "job_title",
+              "fieldValue": "={{ $('CANDIDATE + JOB DETAILS').item.json[\"ALL JOBS DATA\"].job_title }}"
+            },
+            {
+              "column": "match",
+              "fieldValue": "={{ $('HR Evaluation Agent').item.json.output.match }}"
+            },
+            {
+              "column": "match_score",
+              "fieldValue": "={{ $('HR Evaluation Agent').item.json.output.match_score }}"
+            },
+            {
+              "column": "skill_alignment",
+              "fieldValue": "={{ $('HR Evaluation Agent').item.json.output.skill_alignment }}"
+            },
+            {
+              "column": "experience_match",
+              "fieldValue": "={{ $('HR Evaluation Agent').item.json.output.experience_match }}"
+            },
+            {
+              "column": "key_gaps",
+              "fieldValue": "={{ $('HR Evaluation Agent').item.json.output.key_gaps.join() }}"
+            },
+            {
+              "column": "strengths",
+              "fieldValue": "={{ $('HR Evaluation Agent').item.json.output.strengths.join() }}"
+            },
+            {
+              "column": "recommendation",
+              "fieldValue": "={{ $('HR Evaluation Agent').item.json.output.recommendation }}"
+            },
+            {
+              "column": "next_steps",
+              "fieldValue": "={{ $('HR Evaluation Agent').item.json.output.next_steps }}"
+            },
+            {
+              "column": "evaluation_date",
+              "fieldValue": "={{$now.format('yyyy-MM-dd')}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "708d4799-3f56-4fda-9767-9bf912747557",
+      "name": "Store Evaluation Results2",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        1728
+      ],
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "G7TouMkAmQEup0ma",
+          "name": "Microsoft Excel account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "messageAttachment",
+        "operation": "download",
+        "messageId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Configuration').first().json.id }}",
+          "mode": "id"
+        },
+        "attachmentId": {
+          "__rl": true,
+          "value": "={{ $('Get many attachments').first().json.id }}",
+          "mode": "id"
+        }
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        2592,
+        1536
+      ],
+      "id": "b29c8cf8-0e79-4d34-a6fa-d3b828d3baa6",
+      "name": "Download an attachment1",
+      "webhookId": "96c53dd1-888d-4885-9209-96aaaccda6dd",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "kFZA2gOd1un6Ur1x",
+          "name": "Microsoft Outlook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "operation": "create",
+        "name": "={{ $json.candidate_name }} {{ $json.job_title }}",
+        "options": {
+          "parentFolderId": "=F181770FC55B1D6B!saafe72ac409e4d7ba6f3c02f849c6c22"
+        }
+      },
+      "type": "n8n-nodes-base.microsoftOneDrive",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        1536
+      ],
+      "id": "7d840abb-90b9-4a8c-85e0-fc9f70b74142",
+      "name": "candidate name folder creation",
+      "credentials": {
+        "microsoftOneDriveOAuth2Api": {
+          "id": "MV0swF8GdjcM53i8",
+          "name": "Microsoft Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fileName": "={{ $('Store Evaluation Results1').item.json.candidate_name }} Curriculum vitae",
+        "parentId": "={{ $json.id }}",
+        "binaryData": true
+      },
+      "type": "n8n-nodes-base.microsoftOneDrive",
+      "typeVersion": 1.1,
+      "position": [
+        2816,
+        1536
+      ],
+      "id": "ccf81e76-057f-4234-b93d-0d730d46e341",
+      "name": "upload CV",
+      "credentials": {
+        "microsoftOneDriveOAuth2Api": {
+          "id": "MV0swF8GdjcM53i8",
+          "name": "Microsoft Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "upsert",
+        "workbook": {
+          "__rl": true,
+          "value": "=F181770FC55B1D6B%21sa5694ea5ed1e49f298ba5ef52c8903ec",
+          "mode": "id"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{00000000-0001-0000-0000-000000000000}",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columnToMatchOn": "Cand id",
+        "valueToMatchOn": "={{ $('Store Evaluation Results1').item.json[\"Cand id\"] }}",
+        "fieldsUi": {
+          "values": [
+            {
+              "column": "Curriculum vitae",
+              "fieldValue": "={{ $json.webUrl }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0b8153e9-dc48-4bdf-8cbd-ea323971332d",
+      "name": "Store Evaluation Results3",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.2,
+      "position": [
+        3040,
+        1536
+      ],
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "G7TouMkAmQEup0ma",
+          "name": "Microsoft Excel account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "readRows",
+        "workbook": {
+          "__rl": true,
+          "value": "=F181770FC55B1D6B!sa5694ea5ed1e49f298ba5ef52c8903ec",
+          "mode": "id"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{00000000-0001-0000-0000-000000000000}",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "options": {}
+      },
+      "id": "9241197a-d462-41f1-86aa-54a1ebf86bee",
+      "name": "get AI-generated evaluation results",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        1536
+      ],
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "G7TouMkAmQEup0ma",
+          "name": "Microsoft Excel account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## AI-Powered HR Resume Screening and Candidate Evaluation",
+        "height": 1552,
+        "width": 6256
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2592,
+        1040
+      ],
+      "typeVersion": 1,
+      "id": "e1fccccc-c4b4-430c-8159-8b4ea44c6a56",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {
+    "Monitor HR Inbox": [
+      {
+        "json": {
+          "@odata.etag": "W/\"CQAAABYAAADNqn2IAnQoS72XpaByq3IHAAAJv4UI\"",
+          "id": "AQMkADAwATM3ZmYBLWE5Y2EtM2ZlNy0wMAItMDAKAEYAAAOUykyJU4yvSZyj_Qlo2xoEBwDNqn2IAnQoS72XpaByq3IHAAACAQwAAADNqn2IAnQoS72XpaByq3IHAAAAB4r2rQAAAA==",
+          "createdDateTime": "2026-01-08T14:42:41Z",
+          "lastModifiedDateTime": "2026-01-08T14:42:57Z",
+          "changeKey": "CQAAABYAAADNqn2IAnQoS72XpaByq3IHAAAJv4UI",
+          "categories": [],
+          "receivedDateTime": "2026-01-08T14:42:41Z",
+          "sentDateTime": "2026-01-08T14:42:25Z",
+          "hasAttachments": true,
+          "internetMessageId": "<CA+Eaw22gLu564ZJtcCjY6NfGJSck6i7ujXT2opERaBYifw4q8g@mail.gmail.com>",
+          "subject": "apply for claim",
+          "bodyPreview": "Dear HR Team,\r\n\r\nI am writing to apply for the Claim Officer position.\r\n\r\nI have experience in insurance operations and claims-related processes, with strong analytical and communication skills. I am confident in my ability to review claims accurately, co",
+          "importance": "normal",
+          "parentFolderId": "AQMkADAwATM3ZmYBLWE5Y2EtM2ZlNy0wMAItMDAKAC4AAAOUykyJU4yvSZyj_Qlo2xoEAQDNqn2IAnQoS72XpaByq3IHAAACAQwAAAA=",
+          "conversationId": "AQQkADAwATM3ZmYBLWE5Y2EtM2ZlNy0wMAItMDAKABAAPyTJoKIUkU2_TMUhV5gfMQ==",
+          "conversationIndex": "AQHcgK0KPyTJoKIUkU2+TMUhV5gfMQ==",
+          "isDeliveryReceiptRequested": null,
+          "isReadReceiptRequested": false,
+          "isRead": false,
+          "isDraft": false,
+          "webLink": "https://outlook.live.com/owa/?ItemID=AQMkADAwATM3ZmYBLWE5Y2EtM2ZlNy0wMAItMDAKAEYAAAOUykyJU4yvSZyj%2BQlo2xoEBwDNqn2IAnQoS72XpaByq3IHAAACAQwAAADNqn2IAnQoS72XpaByq3IHAAAAB4r2rQAAAA%3D%3D&exvsurl=1&viewmodel=ReadMessageItem",
+          "inferenceClassification": "focused",
+          "body": {
+            "contentType": "html",
+            "content": "<html><head>\r\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\"></head><body><div dir=\"ltr\"><p class=\"gmail-isSelectedEnd\">Dear HR Team,</p><p class=\"gmail-isSelectedEnd\">I am writing to apply for the Claim Officer position.</p><p class=\"gmail-isSelectedEnd\">I have experience in insurance operations and claims-related processes, with strong analytical and communication skills. I am confident in my ability to review claims accurately, coordinate with relevant parties, and ensure compliance with policy terms and procedures.</p><p class=\"gmail-isSelectedEnd\">Please find my CV attached for your review. I would welcome the opportunity to discuss how my experience can add value to your team.</p><p>Kind regard,</p></div></body></html>"
+          },
+          "sender": {
+            "emailAddress": {
+              "name": "Sarah Sam",
+              "address": "isarahsam91@gmail.com"
+            }
+          },
+          "from": {
+            "emailAddress": {
+              "name": "Sarah Sam",
+              "address": "isarahsam91@gmail.com"
+            }
+          },
+          "toRecipients": [
+            {
+              "emailAddress": {
+                "name": "hr_test2026@outlook.com",
+                "address": "hr_test2026@outlook.com"
+              }
+            }
+          ],
+          "ccRecipients": [],
+          "bccRecipients": [],
+          "replyTo": [],
+          "flag": {
+            "flagStatus": "notFlagged"
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Check for Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check for Attachments": {
+      "main": [
+        [
+          {
+            "node": "Get many attachments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Attachments - Stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Email as Job Application": {
+      "main": [
+        [
+          {
+            "node": "Is Job Application?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Job Application?": {
+      "main": [
+        [
+          {
+            "node": "Parse CV Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not Job Application - Stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse CV Data": {
+      "main": [
+        [
+          {
+            "node": "candidate data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Job Description from Excel": {
+      "main": [
+        [
+          {
+            "node": "all Jobs Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluation Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "HR Evaluation Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HR Evaluation Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many attachments": {
+      "main": [
+        [
+          {
+            "node": "Download an attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monitor HR Inbox": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download an attachment": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Classify Email as Job Application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Classify Email as Job Application",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify Email as Job Application",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Parse CV Data",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CV Data Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Parse CV Data",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "HR Evaluation Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "get AI-generated evaluation results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Store Evaluation Results2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Evaluation Results1": {
+      "main": [
+        [
+          {
+            "node": "candidate name folder creation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "all Jobs Data": {
+      "main": [
+        [
+          {
+            "node": "FIND MATCH JOB IN AVAILABLE JOBS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "candidate data": {
+      "main": [
+        [
+          {
+            "node": "Get Job Description from Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "FIND MATCH JOB IN AVAILABLE JOBS",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "FIND MATCH JOB IN AVAILABLE JOBS",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FIND MATCH JOB IN AVAILABLE JOBS": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "CANDIDATE + JOB DETAILS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not Match Application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CANDIDATE + JOB DETAILS": {
+      "main": [
+        [
+          {
+            "node": "HR Evaluation Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download an attachment1": {
+      "main": [
+        [
+          {
+            "node": "upload CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "candidate name folder creation": {
+      "main": [
+        [
+          {
+            "node": "Download an attachment1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "upload CV": {
+      "main": [
+        [
+          {
+            "node": "Store Evaluation Results3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get AI-generated evaluation results": {
+      "main": [
+        [
+          {
+            "node": "Store Evaluation Results1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Evaluation Results3": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "88937f58-d94a-4c11-86d6-52c5881716e4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "adc2649fa7490ff5f812cd467acc0bc9088f065268b6b23eceb3723055684c8a"
+  },
+  "id": "t8bPlpZ_oDmQOXSzxjrEz",
+  "tags": []
+}
